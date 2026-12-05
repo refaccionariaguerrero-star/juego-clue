@@ -38,6 +38,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarHost
@@ -46,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +75,7 @@ import com.juegoclue.app.ui.theme.LocalClueColors
 import com.juegoclue.app.updater.AppUpdateChecker
 import com.juegoclue.app.updater.UpdateCheckResult
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Pantalla principal de Juego Clue con acceso a los 3 modos de juego,
@@ -94,12 +97,30 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var availableUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadProgress by remember { mutableStateOf(0) }
+    var downloadedApkFile by remember { mutableStateOf<File?>(null) }
+    var needsInstallPermission by remember { mutableStateOf(false) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
+
+    // Comprobación automática silenciosa al abrir la app
+    LaunchedEffect(Unit) {
+        val res = AppUpdateChecker.checkForUpdates()
+        if (res is UpdateCheckResult.UpdateAvailable) {
+            availableUpdate = res
+        }
+    }
 
     val checkUpdatesNow: () -> Unit = {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             when (val res = AppUpdateChecker.checkForUpdates()) {
-                is UpdateCheckResult.UpdateAvailable -> availableUpdate = res
+                is UpdateCheckResult.UpdateAvailable -> {
+                    downloadedApkFile = null
+                    needsInstallPermission = false
+                    downloadError = null
+                    availableUpdate = res
+                }
                 is UpdateCheckResult.UpToDate ->
                     snackbarHostState.showSnackbar("Ya tienes la versión más reciente (v${res.currentVersion}).")
                 UpdateCheckResult.NotConfigured ->
@@ -410,23 +431,106 @@ fun HomeScreen(
         val update = availableUpdate
         if (update != null) {
             AlertDialog(
-                onDismissRequest = { availableUpdate = null },
+                onDismissRequest = {
+                    if (!isDownloadingUpdate) {
+                        availableUpdate = null
+                        downloadError = null
+                        needsInstallPermission = false
+                    }
+                },
                 title = { Text("Nueva actualización v${update.latestVersion}") },
-                text = { Text(update.releaseNotes) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(update.releaseNotes)
+                        if (isDownloadingUpdate) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                progress = { downloadProgress / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                text = "Descargando actualización... $downloadProgress%",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (needsInstallPermission) {
+                            Text(
+                                text = "Activa 'Permitir desde esta fuente' para Juego Clue y regresa aquí para tocar 'Instalar ahora'.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (downloadError != null) {
+                            Text(
+                                text = "Error al descargar: $downloadError",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                },
                 confirmButton = {
+                    val readyApk = downloadedApkFile
                     Button(
+                        enabled = !isDownloadingUpdate,
                         onClick = {
-                            availableUpdate = null
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.directApkUrl))
-                            context.startActivity(intent)
+                            if (readyApk != null && readyApk.exists()) {
+                                if (AppUpdateChecker.canInstallPackages(context)) {
+                                    needsInstallPermission = false
+                                    AppUpdateChecker.installApk(context, readyApk)
+                                } else {
+                                    needsInstallPermission = true
+                                    AppUpdateChecker.openUnknownSourcesSettings(context)
+                                }
+                            } else {
+                                isDownloadingUpdate = true
+                                downloadProgress = 0
+                                downloadError = null
+                                needsInstallPermission = false
+                                scope.launch {
+                                    val result = AppUpdateChecker.downloadApk(
+                                        context = context,
+                                        apkUrl = update.directApkUrl,
+                                        onProgress = { pct -> downloadProgress = pct }
+                                    )
+                                    isDownloadingUpdate = false
+                                    result.onSuccess { file ->
+                                        downloadedApkFile = file
+                                        if (AppUpdateChecker.canInstallPackages(context)) {
+                                            AppUpdateChecker.installApk(context, file)
+                                        } else {
+                                            needsInstallPermission = true
+                                            AppUpdateChecker.openUnknownSourcesSettings(context)
+                                        }
+                                    }.onFailure { ex ->
+                                        downloadError = ex.message ?: "No se pudo descargar el APK."
+                                    }
+                                }
+                            }
                         }
                     ) {
-                        Text("Descargar JuegoClue.apk")
+                        Text(
+                            when {
+                                isDownloadingUpdate -> "Descargando..."
+                                readyApk != null && readyApk.exists() -> "Instalar ahora"
+                                downloadError != null -> "Reintentar"
+                                else -> "Actualizar ahora"
+                            }
+                        )
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { availableUpdate = null }) {
-                        Text("Más tarde")
+                    if (!isDownloadingUpdate) {
+                        TextButton(
+                            onClick = {
+                                availableUpdate = null
+                                downloadError = null
+                                needsInstallPermission = false
+                            }
+                        ) {
+                            Text("Más tarde")
+                        }
                     }
                 }
             )
