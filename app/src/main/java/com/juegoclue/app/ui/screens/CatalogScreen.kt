@@ -234,23 +234,36 @@ fun CatalogScreen(onBack: () -> Unit) {
                 ClueCatalog.rooms.chunked(3).forEach { rowRooms ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         rowRooms.forEach { room ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(clueColors.surfaceSoft)
-                                    .padding(vertical = 6.dp, horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
+                            OutlinedCard(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = CardDefaults.outlinedCardColors(
+                                    containerColor = clueColors.surfaceSoft
+                                ),
+                                border = BorderStroke(1.dp, clueColors.cardBorder)
                             ) {
-                                Text(
-                                    text = room.name,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Image(
+                                        painter = painterResource(id = room.imageRes),
+                                        contentDescription = room.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(0.82f)
+                                    )
+                                    Text(
+                                        text = room.name,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        modifier = Modifier.padding(vertical = 5.dp, horizontal = 4.dp)
+                                    )
+                                }
                             }
                         }
                     }

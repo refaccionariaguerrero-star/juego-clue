@@ -32,7 +32,8 @@ data class RoomCard(
     val id: String,
     val name: String,
     val secretPassageToId: String? = null,
-    val secretPassageLabel: String? = null
+    val secretPassageLabel: String? = null,
+    @DrawableRes val imageRes: Int
 )
 
 /**
@@ -96,15 +97,15 @@ object ClueCatalog {
     )
 
     val rooms: List<RoomCard> = listOf(
-        RoomCard(id = "cocina", name = "Cocina", secretPassageToId = "estudio", secretPassageLabel = "Pasadizo ↔ Estudio"),
-        RoomCard(id = "salon_baile", name = "Salón de Baile"),
-        RoomCard(id = "invernadero", name = "Invernadero", secretPassageToId = "sala_estar", secretPassageLabel = "Pasadizo ↔ Sala de Estar"),
-        RoomCard(id = "comedor", name = "Comedor"),
-        RoomCard(id = "salon_billar", name = "Salón de Billar"),
-        RoomCard(id = "biblioteca", name = "Biblioteca"),
-        RoomCard(id = "sala_estar", name = "Sala de Estar", secretPassageToId = "invernadero", secretPassageLabel = "Pasadizo ↔ Invernadero"),
-        RoomCard(id = "vestibulo", name = "Vestíbulo"),
-        RoomCard(id = "estudio", name = "Estudio", secretPassageToId = "cocina", secretPassageLabel = "Pasadizo ↔ Cocina")
+        RoomCard(id = "cocina", name = "Cocina", secretPassageToId = "estudio", secretPassageLabel = "Pasadizo ↔ Estudio", imageRes = R.drawable.hab_cocina),
+        RoomCard(id = "salon_baile", name = "Salón de Baile", imageRes = R.drawable.hab_salon_baile),
+        RoomCard(id = "invernadero", name = "Invernadero", secretPassageToId = "sala_estar", secretPassageLabel = "Pasadizo ↔ Sala de Estar", imageRes = R.drawable.hab_invernadero),
+        RoomCard(id = "comedor", name = "Comedor", imageRes = R.drawable.hab_comedor),
+        RoomCard(id = "salon_billar", name = "Salón de Billar", imageRes = R.drawable.hab_salon_billar),
+        RoomCard(id = "biblioteca", name = "Biblioteca", imageRes = R.drawable.hab_biblioteca),
+        RoomCard(id = "sala_estar", name = "Sala de Estar", secretPassageToId = "invernadero", secretPassageLabel = "Pasadizo ↔ Invernadero", imageRes = R.drawable.hab_sala_estar),
+        RoomCard(id = "vestibulo", name = "Vestíbulo", imageRes = R.drawable.hab_vestibulo),
+        RoomCard(id = "estudio", name = "Estudio", secretPassageToId = "cocina", secretPassageLabel = "Pasadizo ↔ Cocina", imageRes = R.drawable.hab_estudio)
     )
 }
 

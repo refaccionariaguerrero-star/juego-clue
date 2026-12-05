@@ -125,20 +125,14 @@ fun ClueVisualCard(
                     }
                 }
                 room != null -> {
-                    Box(
+                    Image(
+                        painter = painterResource(id = room.imageRes),
+                        contentDescription = room.name,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(0.82f)
-                            .background(clueColors.surfaceSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MeetingRoom,
-                            contentDescription = room.name,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
+                    )
                 }
             }
 
