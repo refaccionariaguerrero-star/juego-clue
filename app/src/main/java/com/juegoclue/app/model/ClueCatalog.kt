@@ -18,7 +18,6 @@ data class SuspectCard(
 
 /**
  * Representa una de las 6 armas clásicas de Clue.
- * imageRes es nullable temporalmente para la Llave inglesa (ver PENDIENTES.md).
  */
 data class WeaponCard(
     val id: String,
@@ -93,7 +92,7 @@ object ClueCatalog {
         WeaponCard(id = "tubo", name = "Tubo de plomo", imageRes = R.drawable.arma_tubo),
         WeaponCard(id = "revolver", name = "Revólver", imageRes = R.drawable.arma_revolver),
         WeaponCard(id = "cuerda", name = "Cuerda", imageRes = R.drawable.arma_cuerda),
-        WeaponCard(id = "llave", name = "Llave inglesa", imageRes = null)
+        WeaponCard(id = "llave", name = "Llave inglesa", imageRes = R.drawable.arma_llave)
     )
 
     val rooms: List<RoomCard> = listOf(

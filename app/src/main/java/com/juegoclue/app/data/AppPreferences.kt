@@ -38,6 +38,7 @@ data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val autoMarkNotes: Boolean = true,
     val soundEnabled: Boolean = true,
+    val musicEnabled: Boolean = true,
     val smartCamera: Boolean = true,
     val gamesPlayed: Int = 0,
     val gamesWon: Int = 0,
@@ -55,6 +56,7 @@ class AppPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val AUTO_MARK_NOTES = booleanPreferencesKey("auto_mark_notes")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
         val SMART_CAMERA = booleanPreferencesKey("smart_camera")
         val GAMES_PLAYED = intPreferencesKey("games_played")
         val GAMES_WON = intPreferencesKey("games_won")
@@ -76,6 +78,7 @@ class AppPreferencesRepository(private val context: Context) {
             themeMode = mode,
             autoMarkNotes = prefs[Keys.AUTO_MARK_NOTES] ?: true,
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
+            musicEnabled = prefs[Keys.MUSIC_ENABLED] ?: true,
             smartCamera = prefs[Keys.SMART_CAMERA] ?: true,
             gamesPlayed = prefs[Keys.GAMES_PLAYED] ?: 0,
             gamesWon = prefs[Keys.GAMES_WON] ?: 0,
@@ -98,6 +101,10 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun setSoundEnabled(enabled: Boolean) {
         context.clueDataStore.edit { it[Keys.SOUND_ENABLED] = enabled }
+    }
+
+    suspend fun setMusicEnabled(enabled: Boolean) {
+        context.clueDataStore.edit { it[Keys.MUSIC_ENABLED] = enabled }
     }
 
     suspend fun setSmartCamera(enabled: Boolean) {

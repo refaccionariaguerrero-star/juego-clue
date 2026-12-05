@@ -54,6 +54,7 @@ fun SettingsScreen(
     onModeChange: (AppThemeMode) -> Unit,
     onAutoMarkChange: (Boolean) -> Unit,
     onSoundChange: (Boolean) -> Unit,
+    onMusicChange: (Boolean) -> Unit,
     onSmartCameraChange: (Boolean) -> Unit
 ) {
     val clueColors = LocalClueColors.current
@@ -209,10 +210,17 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = clueColors.cardBorder)
                 ToggleSettingRow(
-                    title = "Sonidos de partida",
-                    subtitle = "Puerta al entrar a una sala y efectos",
+                    title = "Efectos de sonido",
+                    subtitle = "Dados, pasos, puertas, cartas y revelaciones",
                     checked = preferences.soundEnabled,
                     onCheckedChange = onSoundChange
+                )
+                HorizontalDivider(color = clueColors.cardBorder)
+                ToggleSettingRow(
+                    title = "Música ambiental",
+                    subtitle = "Melodía de misterio suave durante la partida",
+                    checked = preferences.musicEnabled,
+                    onCheckedChange = onMusicChange
                 )
                 HorizontalDivider(color = clueColors.cardBorder)
                 ToggleSettingRow(

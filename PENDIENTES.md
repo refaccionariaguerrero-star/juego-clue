@@ -1,8 +1,8 @@
 # Tareas Pendientes — Juego Clue
 
-Lista de mejoras y recursos pendientes para futuras actualizaciones:
+Lista de mejoras y recursos para actualizaciones:
 
-- [ ] **Arma faltante (Llave inglesa):** Generar la imagen fotorrealista de la *Llave inglesa* cuando se restablezca la cuota del generador de imágenes, integrarla en `app/src/main/res/drawable/` y publicar la actualización del APK en GitHub.
-- [ ] **Tablero en tono fotorrealista cinematográfico:** Regenerar el tablero 24×25 con estilo fotográfico cinematográfico (texturas reales de madera, mármol, piedra y luz cálida de película) para que combine al 100% con los retratos y armas, reemplazar `tablero_clue.jpg` y publicar actualización.
-- [ ] **Audio ampliado:** Agregar canción ambiental de misterio para la partida y efectos de sonido adicionales para todos los demás movimientos (dados, pasos, cartas, revelaciones).
-
+- [x] **Arma faltante (Llave inglesa):** Imagen fotorrealista `arma_llave.jpg` generada e integrada en `app/src/main/res/drawable-nodpi/` y `ClueCatalog.kt` (v1.1.0).
+- [x] **Tablero en tono fotorrealista cinematográfico:** `tablero_clue.jpg` regenerado con texturas fotográficas de madera, mármol, piedra y luz cálida preservando la cuadrícula calibrada 24×25 (v1.1.0).
+- [x] **Audio ampliado:** Agregada música ambiental de misterio en bucle (`music_mansion_loop.wav`) y efectos de sonido para dados, pasos, cartas y revelaciones, más control independiente en Ajustes (v1.1.0).
+- [ ] **Configuración de Firebase (`google-services.json`):** Descargar `google-services.json` desde Firebase Console y colocarlo en `app/google-services.json` siguiendo `CONFIGURAR_FIREBASE.md` para habilitar las salas multijugador online.

@@ -12,6 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -50,8 +53,20 @@ class MainActivity : ComponentActivity() {
             val preferences by prefsRepo.preferencesFlow.collectAsState(initial = UserPreferences())
             val scope = rememberCoroutineScope()
 
-            DisposableEffect(Unit) {
-                onDispose { audioManager.release() }
+            val lifecycleOwner = LocalLifecycleOwner.current
+            DisposableEffect(lifecycleOwner) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_PAUSE -> audioManager.onAppBackground()
+                        Lifecycle.Event.ON_RESUME -> audioManager.onAppForeground()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    audioManager.release()
+                }
             }
 
             ClueTheme(
@@ -62,11 +77,12 @@ class MainActivity : ComponentActivity() {
                     preferences = preferences,
                     saveManager = saveManager,
                     onlineRepo = onlineRepo,
-                    onPlayDoorSound = { audioManager.playDoorOpenClose(preferences.soundEnabled) },
+                    audioManager = audioManager,
                     onStyleChange = { style -> scope.launch { prefsRepo.setThemeStyle(style) } },
                     onModeChange = { mode -> scope.launch { prefsRepo.setThemeMode(mode) } },
                     onAutoMarkChange = { enabled -> scope.launch { prefsRepo.setAutoMarkNotes(enabled) } },
                     onSoundChange = { enabled -> scope.launch { prefsRepo.setSoundEnabled(enabled) } },
+                    onMusicChange = { enabled -> scope.launch { prefsRepo.setMusicEnabled(enabled) } },
                     onSmartCameraChange = { enabled -> scope.launch { prefsRepo.setSmartCamera(enabled) } },
                     onMatchFinished = { won, suspectId ->
                         scope.launch { prefsRepo.recordMatchResult(won, suspectId) }
@@ -82,11 +98,12 @@ private fun JuegoClueApp(
     preferences: UserPreferences,
     saveManager: GameSaveManager,
     onlineRepo: OnlineRoomRepository,
-    onPlayDoorSound: () -> Unit,
+    audioManager: ClueAudioManager,
     onStyleChange: (com.juegoclue.app.data.AppThemeStyle) -> Unit,
     onModeChange: (com.juegoclue.app.data.AppThemeMode) -> Unit,
     onAutoMarkChange: (Boolean) -> Unit,
     onSoundChange: (Boolean) -> Unit,
+    onMusicChange: (Boolean) -> Unit,
     onSmartCameraChange: (Boolean) -> Unit,
     onMatchFinished: (Boolean, String) -> Unit
 ) {
@@ -193,7 +210,7 @@ private fun JuegoClueApp(
                     onUpdateState = { updated ->
                         scope.launch { onlineRepo.pushGameState(roomCode, updated) }
                     },
-                    onPlayDoorSound = onPlayDoorSound,
+                    audioManager = audioManager,
                     onMatchFinished = onMatchFinished,
                     onStartNewMatch = {
                         onlineRepo.saveLastRoomCode(null)
@@ -219,7 +236,7 @@ private fun JuegoClueApp(
                         saveManager.saveGame(updated)
                         hasSavedGame = saveManager.hasSavedGame()
                     },
-                    onPlayDoorSound = onPlayDoorSound,
+                    audioManager = audioManager,
                     onMatchFinished = onMatchFinished,
                     onStartNewMatch = {
                         saveManager.clearSavedGame()
@@ -245,6 +262,7 @@ private fun JuegoClueApp(
                 onModeChange = onModeChange,
                 onAutoMarkChange = onAutoMarkChange,
                 onSoundChange = onSoundChange,
+                onMusicChange = onMusicChange,
                 onSmartCameraChange = onSmartCameraChange
             )
         }

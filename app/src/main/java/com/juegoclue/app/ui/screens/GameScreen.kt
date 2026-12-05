@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.juegoclue.app.audio.ClueAudioManager
 import com.juegoclue.app.data.UserPreferences
 import com.juegoclue.app.game.BoardData
 import com.juegoclue.app.game.ClueEngine
@@ -99,13 +101,21 @@ fun GameScreen(
     gameState: ClueGameState,
     preferences: UserPreferences,
     onUpdateState: (ClueGameState) -> Unit,
-    onPlayDoorSound: () -> Unit,
+    audioManager: ClueAudioManager,
     onMatchFinished: (humanWon: Boolean, suspectId: String) -> Unit,
     onStartNewMatch: () -> Unit,
     onExitToMenu: () -> Unit
 ) {
     val clueColors = LocalClueColors.current
     val haptics = LocalHapticFeedback.current
+
+    // Música ambiental de misterio activa mientras se juega la partida
+    DisposableEffect(preferences.musicEnabled) {
+        audioManager.setAmbientMusicPlaying(preferences.musicEnabled)
+        onDispose {
+            audioManager.setAmbientMusicPlaying(false)
+        }
+    }
 
     var activeTab by remember { mutableStateOf(GameTab.BOARD) }
     var showSuggestionDialog by remember { mutableStateOf(false) }
@@ -139,8 +149,12 @@ fun GameScreen(
 
     // Registrar resultado en mini-estadísticas locales cuando termina la partida
     LaunchedEffect(gameState.phase) {
+        if (gameState.phase == TurnPhase.REFUTATION_RESULT) {
+            audioManager.playRevealMystery(preferences.soundEnabled)
+        }
         if (gameState.phase == TurnPhase.GAME_OVER && !reportedMatchEnd) {
             reportedMatchEnd = true
+            audioManager.playRevealMystery(preferences.soundEnabled)
             val humanPlayer = gameState.players.firstOrNull { !it.isBot } ?: gameState.players.first()
             val humanWon = gameState.winnerIndex == humanPlayer.index
             onMatchFinished(humanWon, humanPlayer.suspectId)
@@ -154,10 +168,16 @@ fun GameScreen(
         ) {
             delay(950)
             val beforeRoom = gameState.currentPlayer.roomId
+            val beforePos = gameState.currentPlayer.corridorPos
             val nextState = ClueEngine.executeBotTurn(gameState, preferences.autoMarkNotes)
             val botAfter = nextState.players[gameState.currentPlayerIndex]
-            if (botAfter.roomId != null && botAfter.roomId != beforeRoom) {
-                onPlayDoorSound()
+            when {
+                botAfter.roomId != null && botAfter.roomId != beforeRoom -> {
+                    audioManager.playDoorOpenClose(preferences.soundEnabled)
+                }
+                botAfter.corridorPos != beforePos -> {
+                    audioManager.playFootsteps(preferences.soundEnabled)
+                }
             }
             onUpdateState(nextState)
         }
@@ -308,11 +328,12 @@ fun GameScreen(
                             smartCameraEnabled = preferences.smartCamera,
                             onCorridorTileClick = { tile ->
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                audioManager.playFootsteps(preferences.soundEnabled)
                                 onUpdateState(ClueEngine.moveToCorridor(gameState, tile))
                             },
                             onRoomClick = { roomId ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onPlayDoorSound()
+                                audioManager.playDoorOpenClose(preferences.soundEnabled)
                                 onUpdateState(ClueEngine.enterRoom(gameState, roomId))
                             }
                         )
@@ -323,7 +344,7 @@ fun GameScreen(
                                 OutlinedButton(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onPlayDoorSound()
+                                        audioManager.playDoorOpenClose(preferences.soundEnabled)
                                         onUpdateState(ClueEngine.useSecretPassage(gameState))
                                     },
                                     modifier = Modifier.fillMaxWidth(),
@@ -344,6 +365,7 @@ fun GameScreen(
                                 Button(
                                     onClick = {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        audioManager.playDiceRoll(preferences.soundEnabled)
                                         onUpdateState(ClueEngine.rollDice(gameState))
                                     },
                                     enabled = gameState.phase == TurnPhase.ROLL_OR_PASSAGE,
@@ -488,7 +510,12 @@ fun GameScreen(
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) clueColors.surfaceSoft else Color.Transparent)
-                            .clickable { activeTab = tab }
+                            .clickable {
+                                if (tab == GameTab.CARDS && activeTab != GameTab.CARDS) {
+                                    audioManager.playCardFlip(preferences.soundEnabled)
+                                }
+                                activeTab = tab
+                            }
                             .padding(vertical = 6.dp)
                     ) {
                         Icon(
@@ -520,6 +547,7 @@ fun GameScreen(
             onConfirm = { s, w, r ->
                 showSuggestionDialog = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                audioManager.playCardFlip(preferences.soundEnabled)
                 onUpdateState(
                     ClueEngine.makeSuggestion(
                         state = gameState,
@@ -542,6 +570,7 @@ fun GameScreen(
             onConfirm = { s, w, r ->
                 showAccusationDialog = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                audioManager.playRevealMystery(preferences.soundEnabled)
                 onUpdateState(ClueEngine.makeAccusation(gameState, s, w, r))
             }
         )
@@ -554,6 +583,7 @@ fun GameScreen(
             pending = pendingRef,
             onChooseCard = { chosenCardId ->
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                audioManager.playCardFlip(preferences.soundEnabled)
                 val resolved = ClueEngine.resolvePendingRefutation(
                     state = gameState,
                     chosenCardId = chosenCardId,
