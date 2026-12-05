@@ -31,8 +31,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        // Repositorio de GitHub para comprobador de actualizaciones (configúralo al vincular tu repo)
-        buildConfigField("String", "GITHUB_REPO", "\"\"")
+        // Repositorio de GitHub para comprobador de actualizaciones (Regla 8)
+        buildConfigField("String", "GITHUB_REPO", "\"refaccionariaguerrero-star/juego-clue\"")
 
         vectorDrawables {
             useSupportLibrary = true
