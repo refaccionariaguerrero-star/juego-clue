@@ -28,8 +28,8 @@ android {
         applicationId = "com.juegoclue.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
 
         // Repositorio de GitHub para comprobador de actualizaciones (Regla 8)
         buildConfigField("String", "GITHUB_REPO", "\"refaccionariaguerrero-star/juego-clue\"")

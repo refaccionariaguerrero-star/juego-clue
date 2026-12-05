@@ -220,6 +220,11 @@ private fun JuegoClueApp(
                     },
                     onExitToMenu = {
                         navController.popBackStack("home", inclusive = false)
+                    },
+                    onAbandonMatch = {
+                        onlineRepo.saveLastRoomCode(null)
+                        activeOnlineRoomCode = null
+                        navController.popBackStack("home", inclusive = false)
                     }
                 )
             }
@@ -248,6 +253,12 @@ private fun JuegoClueApp(
                     onExitToMenu = {
                         saveManager.saveGame(state)
                         hasSavedGame = saveManager.hasSavedGame()
+                        navController.popBackStack("home", inclusive = false)
+                    },
+                    onAbandonMatch = {
+                        saveManager.clearSavedGame()
+                        hasSavedGame = false
+                        activeGameState = null
                         navController.popBackStack("home", inclusive = false)
                     }
                 )

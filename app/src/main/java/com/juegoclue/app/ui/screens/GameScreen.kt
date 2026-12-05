@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.DoorFront
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.QuestionAnswer
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -44,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -104,7 +107,8 @@ fun GameScreen(
     audioManager: ClueAudioManager,
     onMatchFinished: (humanWon: Boolean, suspectId: String) -> Unit,
     onStartNewMatch: () -> Unit,
-    onExitToMenu: () -> Unit
+    onExitToMenu: () -> Unit,
+    onAbandonMatch: () -> Unit
 ) {
     val clueColors = LocalClueColors.current
     val haptics = LocalHapticFeedback.current
@@ -120,6 +124,7 @@ fun GameScreen(
     var activeTab by remember { mutableStateOf(GameTab.BOARD) }
     var showSuggestionDialog by remember { mutableStateOf(false) }
     var showAccusationDialog by remember { mutableStateOf(false) }
+    var showAbandonDialog by remember { mutableStateOf(false) }
     var reportedMatchEnd by remember { mutableStateOf(false) }
     var remainingTurnSeconds by remember(gameState.turnNumber, gameState.turnTimerSeconds) {
         mutableIntStateOf(gameState.turnTimerSeconds)
@@ -305,6 +310,21 @@ fun GameScreen(
                         }
                     }
                 }
+            }
+
+            // Botón siempre visible para terminar o abandonar la partida actual
+            OutlinedCard(
+                onClick = { showAbandonDialog = true },
+                shape = RoundedCornerShape(10.dp),
+                colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0x66DC2626))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Flag,
+                    contentDescription = "Terminar partida",
+                    tint = Color(0xFFDC2626),
+                    modifier = Modifier.padding(8.dp).size(18.dp)
+                )
             }
         }
 
@@ -614,7 +634,65 @@ fun GameScreen(
         SecretEnvelopeRevealDialog(
             state = gameState,
             onPlayAgain = onStartNewMatch,
-            onExitToMenu = onExitToMenu
+            onExitToMenu = onAbandonMatch
+        )
+    }
+
+    if (showAbandonDialog) {
+        AlertDialog(
+            onDismissRequest = { showAbandonDialog = false },
+            title = { Text("¿Terminar partida?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        if (gameState.mode == GameMode.ONLINE_FIREBASE) {
+                            "Saldrás de la sala online actual y regresarás al menú principal."
+                        } else {
+                            "Puedes terminar la partida definitivamente (se borrará el progreso guardado) o revelar el sobre secreto antes de salir."
+                        }
+                    )
+                    if (gameState.mode != GameMode.ONLINE_FIREBASE && gameState.phase != TurnPhase.GAME_OVER) {
+                        OutlinedButton(
+                            onClick = {
+                                showAbandonDialog = false
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                audioManager.playRevealMystery(preferences.soundEnabled)
+                                onUpdateState(
+                                    gameState.copy(
+                                        phase = TurnPhase.GAME_OVER,
+                                        winnerIndex = null,
+                                        statusBanner = "Partida finalizada · Sobre secreto revelado"
+                                    )
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(clueColors.cardCornerRadius)
+                        ) {
+                            Text("Ver culpable y terminar")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAbandonDialog = false
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onAbandonMatch()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFDC2626),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Terminar partida")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAbandonDialog = false }) {
+                    Text("Seguir jugando")
+                }
+            }
         )
     }
 }
